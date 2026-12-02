@@ -135,11 +135,20 @@ export function LeadFormSection({env, campaignEnded}: LeadFormSectionProps) {
         }),
       });
 
-      const data = (await response.json()) as {
+      const rawText = await response.text();
+      let data: {
         ok?: boolean;
         message?: string;
         mode?: 'google_sheets' | 'preview';
-      };
+      } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+      } catch {
+        setErrorMsg(
+          `Máy chủ phản hồi không đúng định dạng (HTTP ${response.status}). Quản trị viên vui lòng kiểm tra lại cấu hình triển khai.`,
+        );
+        return;
+      }
 
       if (!response.ok || !data.ok) {
         setErrorMsg(data.message || 'Không thể gửi thông tin lúc này, ba mẹ vui lòng thử lại nhé.');

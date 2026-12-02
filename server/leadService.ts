@@ -136,10 +136,17 @@ async function getGoogleAccessToken(serviceAccountEmail: string, privateKey: str
   );
 
   const unsignedJwt = `${header}.${payload}`;
-  const formattedKey = privateKey
+  const cleanedKey = privateKey
     .trim()
     .replace(/^["']|["']$/g, '')
-    .replace(/\\n/g, '\n');
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  const pemMatch = cleanedKey.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+  const formattedKey = pemMatch
+    ? `-----BEGIN ${pemMatch[1]}-----\n${pemMatch[2].replace(/\s+/g, '').match(/.{1,64}/g)?.join('\n') ?? pemMatch[2]}\n-----END ${pemMatch[1]}-----\n`
+    : cleanedKey;
   const signer = crypto.createSign('RSA-SHA256');
   signer.update(unsignedJwt);
   signer.end();
