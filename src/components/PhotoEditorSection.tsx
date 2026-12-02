@@ -69,7 +69,7 @@ export function PhotoEditorSection({debugMode, onExportComplete}: PhotoEditorSec
     img.onerror = () => {
       setFrameError(true);
     };
-    img.src = '/frame.png';
+    img.src = '/frame.png?v=2';
   }, []);
 
   // Render preview canvas whenever frame, photo, transform, or debug mode updates
