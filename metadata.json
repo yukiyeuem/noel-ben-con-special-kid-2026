@@ -1,0 +1,8 @@
+{
+  "name": "Noel Bên Con – Special Kid",
+  "description": "Tạo ảnh Giáng sinh cùng Hổ Max và đăng ký nhận quà chiến dịch Noel Bên Con 2026 từ Special Kid.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
