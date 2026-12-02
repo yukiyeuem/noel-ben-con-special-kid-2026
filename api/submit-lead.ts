@@ -19,10 +19,6 @@ const rateLimitStore = new Map<string, {count: number; resetAt: number}>();
 const idempotencyStore = new Map<string, number>();
 
 function sendJson(res: VercelResponse, statusCode: number, data: unknown) {
-  if (typeof res.status === 'function' && typeof res.json === 'function') {
-    res.status(statusCode).json(data);
-    return;
-  }
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(data));
