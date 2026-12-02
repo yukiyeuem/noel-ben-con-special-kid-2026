@@ -37,11 +37,50 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
 
   const handleDownloadOrShare = async () => {
     setShareNote(null);
-    // Try Web Share API with file on mobile browsers that support it
+
+    // On iOS, invoking navigator.share synchronously from a tap opens the native sheet with "Lưu hình ảnh" -> Photos app
+    if (env.os === 'iOS') {
+      try {
+        const file = new File([resultBlob], OUTPUT_FILENAME, {type: 'image/png'});
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({files: [file]}) &&
+          typeof navigator.share === 'function'
+        ) {
+          await navigator.share({
+            files: [file],
+            title: 'Noel Bên Con – Special Kid',
+          });
+          return;
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+      }
+      setShareNote('Trên iPhone, ba mẹ chạm giữ vào ảnh 2 giây → chọn "Lưu vào Ảnh" để lưu thẳng vào Thư viện ảnh nhé!');
+      return;
+    }
+
+    // On Android & Desktop, direct PNG download saves straight into Gallery / Downloads folder
+    if (!env.isInAppBrowser) {
+      const link = document.createElement('a');
+      link.href = resultUrl;
+      link.download = OUTPUT_FILENAME;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (env.os === 'Android') {
+        setShareNote('Đã tải ảnh vào thư mục Ảnh / Tải xuống (Downloads) trên điện thoại!');
+      }
+      return;
+    }
+
+    // In-App Browser (Facebook / Zalo) fallback: try Web Share first, else guide long-press
     try {
       const file = new File([resultBlob], OUTPUT_FILENAME, {type: 'image/png'});
       if (
-        env.os !== 'Desktop' &&
         typeof navigator !== 'undefined' &&
         typeof navigator.canShare === 'function' &&
         navigator.canShare({files: [file]}) &&
@@ -50,7 +89,6 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
         await navigator.share({
           files: [file],
           title: 'Noel Bên Con – Special Kid',
-          text: `Giáng sinh cùng Hổ Max ${CONTEST_HASHTAGS}`,
         });
         return;
       }
@@ -60,17 +98,7 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
       }
     }
 
-    // Standard download fallback
-    const link = document.createElement('a');
-    link.href = resultUrl;
-    link.download = OUTPUT_FILENAME;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    if (env.isInAppBrowser) {
-      setShareNote('Trình duyệt trong ứng dụng có thể chặn tải trực tiếp. Ba mẹ chạm giữ vào ảnh 2 giây để lưu nhé!');
-    }
+    setShareNote('Trình duyệt trong ứng dụng chặn tải tự động. Ba mẹ chạm giữ vào ảnh 2 giây → Chọn Lưu vào ảnh nhé!');
   };
 
   const scrollToForm = () => {
@@ -104,18 +132,29 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
               />
             </div>
 
-            {/* Prominent instruction for Facebook / Zalo In-App Browser (and helpful note on iOS) */}
+            {/* Prominent save-to-photos instruction tailored per mobile OS / In-App Browser */}
             {env.isInAppBrowser ? (
               <div className="mx-auto mt-4 flex max-w-[480px] items-start gap-3 rounded-xl border border-[#B70E11]/25 bg-white p-4 text-sm font-medium text-[#1F1715]">
                 <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-[#B70E11]" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold text-[#B70E11]">Hướng dẫn lưu ảnh trên {env.browser}:</p>
+                  <p className="font-semibold text-[#B70E11]">Hướng dẫn lưu ảnh vào thư viện trên {env.browser}:</p>
                   <p className="mt-0.5 text-[#1F1715]">Chạm giữ vào ảnh 2 giây → Chọn Lưu vào ảnh</p>
                 </div>
               </div>
+            ) : env.os === 'iOS' ? (
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#635450]">
+                Trên iPhone: bấm <span className="font-semibold text-[#1F1715]">Lưu vào Thư viện ảnh</span> → chọn{' '}
+                <span className="font-semibold text-[#1F1715]">Lưu hình ảnh</span> (hoặc chạm giữ vào ảnh 2 giây → Lưu
+                vào Ảnh).
+              </p>
+            ) : env.os === 'Android' ? (
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#635450]">
+                Ảnh đã tự động tải về <span className="font-semibold text-[#1F1715]">Thư viện ảnh (Downloads)</span>{' '}
+                trên điện thoại của bạn.
+              </p>
             ) : (
               <p className="mt-3 text-center text-xs text-[#635450]">
-                Mẹo trên điện thoại: Ba mẹ cũng có thể <span className="font-medium text-[#1F1715]">chạm giữ vào ảnh 2 giây → Lưu vào ảnh</span>.
+                Ảnh đã được tải về máy. Ba mẹ có thể bấm nút bên dưới để tải lại bất cứ lúc nào.
               </p>
             )}
           </div>
@@ -167,12 +206,14 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
                   onClick={handleDownloadOrShare}
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#D8CAC3] bg-white px-5 py-3 text-sm font-semibold text-[#1F1715] transition-colors hover:bg-[#FAF7F5] active:scale-[0.99] whitespace-nowrap"
                 >
-                  {env.os !== 'Desktop' ? (
+                  {env.os === 'iOS' ? (
                     <Share2 className="h-4 w-4 shrink-0 text-[#B70E11]" aria-hidden="true" />
                   ) : (
                     <Download className="h-4 w-4 shrink-0 text-[#B70E11]" aria-hidden="true" />
                   )}
-                  <span>{env.os !== 'Desktop' ? 'Tải lại / Chia sẻ ảnh PNG HD' : 'Tải lại ảnh PNG HD (2160×2160)'}</span>
+                  <span>
+                    {env.os === 'Desktop' ? 'Tải lại ảnh PNG HD (2160×2160)' : 'Lưu vào Thư viện ảnh'}
+                  </span>
                 </button>
               </div>
 

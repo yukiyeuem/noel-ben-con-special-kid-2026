@@ -52,7 +52,7 @@ export default function App() {
     };
   }, []);
 
-  const handleExportComplete = (blob: Blob) => {
+  const handleExportComplete = async (blob: Blob) => {
     if (previousUrlRef.current) {
       URL.revokeObjectURL(previousUrlRef.current);
     }
@@ -61,7 +61,39 @@ export default function App() {
     setResultBlob(blob);
     setResultUrl(nextUrl);
 
-    // Auto-download on standard desktop / Android Chrome / Safari browsers
+    // Smoothly scroll to inline Result & Facebook Contest section
+    requestAnimationFrame(() => {
+      const el = document.getElementById('ket-qua-anh');
+      el?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+
+    // Save directly to phone Photo Library / Gallery where supported:
+    // - iOS: Web Share API opens native Share Sheet with "Lưu hình ảnh" directly to Photos app
+    // - Android / Desktop: direct download saves PNG straight to Gallery/Downloads
+    if (env.os === 'iOS' && !env.isInAppBrowser) {
+      try {
+        const file = new File([blob], OUTPUT_FILENAME, {type: 'image/png'});
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({files: [file]}) &&
+          typeof navigator.share === 'function'
+        ) {
+          await navigator.share({
+            files: [file],
+            title: 'Noel Bên Con – Special Kid',
+          });
+          return;
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // If iOS blocks async share after toBlob, user can tap the synchronous "Lưu vào Thư viện ảnh" button in ResultSection
+        return;
+      }
+    }
+
     if (!env.isInAppBrowser) {
       const link = document.createElement('a');
       link.href = nextUrl;
@@ -70,12 +102,6 @@ export default function App() {
       link.click();
       document.body.removeChild(link);
     }
-
-    // Smoothly scroll to inline Result & Facebook Contest section
-    requestAnimationFrame(() => {
-      const el = document.getElementById('ket-qua-anh');
-      el?.scrollIntoView({behavior: 'smooth', block: 'start'});
-    });
   };
 
   return (

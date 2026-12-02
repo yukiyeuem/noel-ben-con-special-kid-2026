@@ -39,20 +39,16 @@ export function isCampaignEnded(now: Date = new Date()): boolean {
   return now.getTime() > getCampaignEndDate().getTime();
 }
 
-export function formatVietnamTimestamp(date: Date = new Date()): string {
+export function formatVietnamDate(date: Date = new Date()): string {
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
   });
   const parts = formatter.formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
+  return `${get('day')}/${get('month')}/${get('year')}`;
 }
 
 export function normalizeVietnamesePhone(input: string): string {
@@ -344,9 +340,9 @@ export async function handleLeadSubmission(
   const device = typeof payload.device === 'string' ? payload.device.trim().slice(0, 120) : '';
 
   // 6. Build row A..H matching exact specification §5.2
-  // Phone is prefixed with ' so Google Sheets preserves the leading zero as text
+  // Date and phone are prefixed with ' so Google Sheets displays exact text (never serial number 46359,042 or dropped leading 0)
   const row: string[] = [
-    formatVietnamTimestamp(),
+    `'${formatVietnamDate()}`,
     sanitizeSheetCell(fullName),
     `'${normalizedPhone}`,
     sanitizeSheetCell(address),

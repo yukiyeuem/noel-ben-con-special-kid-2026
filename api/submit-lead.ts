@@ -86,20 +86,16 @@ function isCampaignEnded(): boolean {
   return Date.now() > endDate.getTime();
 }
 
-function formatVietnamTimestamp(date: Date = new Date()): string {
+function formatVietnamDate(date: Date = new Date()): string {
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
   });
   const parts = formatter.formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
+  return `${get('day')}/${get('month')}/${get('year')}`;
 }
 
 function normalizeVietnamesePhone(input: string): string {
@@ -281,7 +277,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const row = [
-      formatVietnamTimestamp(),
+      `'${formatVietnamDate()}`,
       sanitizeSheetCell(fullName),
       `'${normalizedPhone}`,
       sanitizeSheetCell(address),
