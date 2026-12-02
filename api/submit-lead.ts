@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'http';
-import {handleLeadSubmission} from '../server/leadService.ts';
+import {handleLeadSubmission} from '../server/leadService';
 
 interface VercelRequest extends IncomingMessage {
   body?: unknown;

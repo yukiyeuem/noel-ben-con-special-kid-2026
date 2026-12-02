@@ -136,7 +136,10 @@ async function getGoogleAccessToken(serviceAccountEmail: string, privateKey: str
   );
 
   const unsignedJwt = `${header}.${payload}`;
-  const formattedKey = privateKey.replace(/\\n/g, '\n');
+  const formattedKey = privateKey
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\\n/g, '\n');
   const signer = crypto.createSign('RSA-SHA256');
   signer.update(unsignedJwt);
   signer.end();
@@ -164,10 +167,37 @@ async function getGoogleAccessToken(serviceAccountEmail: string, privateKey: str
   return tokenJson.access_token;
 }
 
+function normalizeEnvString(value?: string): string {
+  return (value ?? '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function normalizeGoogleSheetId(raw?: string): string {
+  const cleaned = normalizeEnvString(raw);
+  const urlMatch = cleaned.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (urlMatch?.[1]) {
+    return urlMatch[1];
+  }
+  return cleaned;
+}
+
+class GoogleSheetsApiError extends Error {
+  statusCode: number;
+  apiStatus: string;
+  apiMessage: string;
+
+  constructor(statusCode: number, apiStatus: string, apiMessage: string) {
+    super(`Google Sheets API (${statusCode} ${apiStatus}): ${apiMessage}`);
+    this.name = 'GoogleSheetsApiError';
+    this.statusCode = statusCode;
+    this.apiStatus = apiStatus;
+    this.apiMessage = apiMessage;
+  }
+}
+
 async function appendRowToGoogleSheet(row: string[]): Promise<void> {
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
-  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.trim();
-  const sheetId = process.env.GOOGLE_SHEET_ID?.trim();
+  const email = normalizeEnvString(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.trim() ?? '';
+  const sheetId = normalizeGoogleSheetId(process.env.GOOGLE_SHEET_ID);
 
   if (!email || !privateKey || !sheetId) {
     throw new Error('MISSING_SHEET_CREDENTIALS');
@@ -190,8 +220,17 @@ async function appendRowToGoogleSheet(row: string[]): Promise<void> {
   });
 
   if (!response.ok) {
-    const errBody = await response.text();
-    throw new Error(`Google Sheets append failed (${response.status}): ${errBody.slice(0, 200)}`);
+    const errText = await response.text();
+    let apiStatus = 'HTTP_' + response.status;
+    let apiMessage = errText.replace(/\s+/g, ' ').trim().slice(0, 240);
+    try {
+      const parsed = JSON.parse(errText) as {error?: {status?: string; message?: string}};
+      if (parsed?.error?.status) apiStatus = parsed.error.status;
+      if (parsed?.error?.message) apiMessage = parsed.error.message;
+    } catch {
+      // Keep flattened text fallback
+    }
+    throw new GoogleSheetsApiError(response.status, apiStatus, apiMessage);
   }
 }
 
@@ -342,7 +381,35 @@ export async function handleLeadSubmission(
   } catch (error) {
     // Allow retry if upstream Google Sheets write failed
     idempotencyStore.delete(idempotencyKey);
-    console.error('Failed to write lead to Google Sheets:', error instanceof Error ? error.message : 'Unknown error');
+
+    if (error instanceof GoogleSheetsApiError) {
+      console.error(`Failed to write lead to Google Sheets: ${error.message}`);
+      if (error.statusCode === 403) {
+        const lower = error.apiMessage.toLowerCase();
+        const isApiDisabled = lower.includes('has not been used') || lower.includes('disabled');
+        return {
+          status: 502,
+          body: {
+            ok: false,
+            message: isApiDisabled
+              ? 'Google Sheets API chưa được bật (Enable) trong Google Cloud Project. Quản trị viên vui lòng bật Google Sheets API rồi thử lại.'
+              : 'Google Sheet chưa được chia sẻ quyền Chỉnh sửa (Editor) cho email Service Account. Quản trị viên vui lòng bấm Share trên Google Sheet và cấp quyền Editor rồi thử lại.',
+          },
+        };
+      }
+      if (error.statusCode === 404) {
+        return {
+          status: 502,
+          body: {
+            ok: false,
+            message: 'Không tìm thấy Google Sheet theo GOOGLE_SHEET_ID đã cấu hình. Quản trị viên vui lòng kiểm tra lại ID bảng tính.',
+          },
+        };
+      }
+    } else {
+      console.error('Failed to write lead to Google Sheets:', error instanceof Error ? error.message : 'Unknown error');
+    }
+
     return {
       status: 502,
       body: {
