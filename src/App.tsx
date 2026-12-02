@@ -85,7 +85,7 @@ export default function App() {
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-8 px-4 sm:h-16 sm:px-6">
           <a href="#top" className="flex shrink-0 items-center whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B70E11]">
             <img
-              src="/logo.png"
+              src="/logo.png?v=3"
               alt="Special Kid"
               referrerPolicy="no-referrer"
               className="h-8 w-auto object-contain sm:h-9"
@@ -178,7 +178,7 @@ export default function App() {
         <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-4 text-xs text-[#635450] sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
             <img
-              src="/logo.png"
+              src="/logo.png?v=3"
               alt="Special Kid"
               referrerPolicy="no-referrer"
               className="h-6 w-auto object-contain"

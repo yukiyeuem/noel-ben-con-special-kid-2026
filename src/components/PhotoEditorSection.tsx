@@ -69,7 +69,7 @@ export function PhotoEditorSection({debugMode, onExportComplete}: PhotoEditorSec
     img.onerror = () => {
       setFrameError(true);
     };
-    img.src = '/frame.png?v=2';
+    img.src = '/frame.png?v=3';
   }, []);
 
   // Render preview canvas whenever frame, photo, transform, or debug mode updates
@@ -79,7 +79,7 @@ export function PhotoEditorSection({debugMode, onExportComplete}: PhotoEditorSec
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const displayPx = Math.min(900, Math.max(540, Math.round((containerRef.current?.clientWidth || 540) * Math.min(window.devicePixelRatio || 1, 2))));
+    const displayPx = Math.min(1080, Math.max(540, Math.round((containerRef.current?.clientWidth || 540) * Math.min(window.devicePixelRatio || 1, 2))));
     if (canvas.width !== displayPx || canvas.height !== displayPx) {
       canvas.width = displayPx;
       canvas.height = displayPx;
@@ -370,7 +370,7 @@ export function PhotoEditorSection({debugMode, onExportComplete}: PhotoEditorSec
                   </button>
 
                   <div className="border-t border-[#EFE7E3] pt-4 text-xs leading-relaxed text-[#635450]">
-                    Kích thước xuất chuẩn <span className="font-semibold text-[#1F1715] tabular-nums">1080 × 1080 px</span>{' '}
+                    Kích thước xuất độ phân giải cao <span className="font-semibold text-[#1F1715] tabular-nums">2160 × 2160 px</span>{' '}
                     sắc nét, không đóng dấu mờ. Ảnh chỉ xử lý trực tiếp trên điện thoại của bạn.
                   </div>
                 </div>
@@ -465,10 +465,10 @@ export function PhotoEditorSection({debugMode, onExportComplete}: PhotoEditorSec
                       className="inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#B70E11] px-6 py-3.5 text-base font-bold tracking-wide text-white shadow-[0_8px_20px_rgba(183,14,17,0.22)] transition-colors hover:bg-[#920B0E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B70E11] active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
                     >
                       <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      <span>{isExporting ? 'Đang tạo ảnh 1080×1080...' : 'TẠO & TẢI ẢNH NGAY'}</span>
+                      <span>{isExporting ? 'Đang tạo ảnh HD sắc nét...' : 'TẠO & TẢI ẢNH NGAY'}</span>
                     </button>
                     <p className="mt-2.5 text-center text-xs text-[#635450]">
-                      Ảnh xuất chuẩn <span className="tabular-nums">1080 × 1080 px</span> (PNG) · Không watermark
+                      Ảnh xuất độ phân giải cao <span className="tabular-nums">2160 × 2160 px</span> (PNG) · Không watermark
                     </p>
                   </div>
                 </div>

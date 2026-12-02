@@ -1,4 +1,4 @@
-import {CANVAS_SIZE, PHOTO_BLEED, PHOTO_RECT, PHOTO_TOP_RADIUS} from './campaign';
+import {CANVAS_SIZE, EXPORT_SIZE, PHOTO_BLEED, PHOTO_RECT, PHOTO_TOP_RADIUS} from './campaign';
 
 export type RotationDegrees = 0 | 90 | 180 | 270;
 
@@ -22,7 +22,7 @@ export interface LoadedPhoto {
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 3.5;
-const MAX_WORKING_EDGE = 2000;
+const MAX_WORKING_EDGE = 2600;
 const LOW_RES_THRESHOLD = 700;
 
 export const INITIAL_TRANSFORM: PhotoTransform = {
@@ -211,9 +211,12 @@ export function renderFramedPhoto(
   ctx.clearRect(0, 0, outputSize, outputSize);
   ctx.scale(ratio, ratio);
 
-  // Neutral soft backing inside photo window when no image is loaded yet
-  ctx.fillStyle = '#F7EFEA';
-  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  // Solid festive red backing for outer top region (covers any 1px outer border alpha)
+  ctx.fillStyle = '#B70E11';
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE * 0.86);
+  // Neutral backing behind the photo window when no image is selected yet
+  ctx.fillStyle = '#FAF7F5';
+  ctx.fillRect(PHOTO_RECT.x - PHOTO_BLEED, PHOTO_RECT.y - PHOTO_BLEED, PHOTO_RECT.w + PHOTO_BLEED * 2, PHOTO_RECT.h + PHOTO_BLEED * 2);
 
   // Layer 1: Clipped user photo underneath the frame
   if (photo) {
@@ -283,15 +286,15 @@ export function exportFramedPngBlob(
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = CANVAS_SIZE;
-    exportCanvas.height = CANVAS_SIZE;
+    exportCanvas.width = EXPORT_SIZE;
+    exportCanvas.height = EXPORT_SIZE;
     const ctx = exportCanvas.getContext('2d');
     if (!ctx) {
       reject(new Error('Không thể khởi tạo bộ xử lý ảnh trên trình duyệt.'));
       return;
     }
 
-    renderFramedPhoto(ctx, photo, frameImg, transform, CANVAS_SIZE, false);
+    renderFramedPhoto(ctx, photo, frameImg, transform, EXPORT_SIZE, false);
     exportCanvas.toBlob(
       (blob) => {
         if (!blob) {

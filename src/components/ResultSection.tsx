@@ -98,7 +98,7 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
             <div className="mx-auto max-w-[480px] overflow-hidden rounded-2xl border border-[#E8DDD8] bg-white shadow-[0_12px_36px_rgba(31,23,21,0.08)]">
               <img
                 src={resultUrl}
-                alt="Ảnh Giáng sinh cùng Hổ Max – Special Kid 1080×1080px"
+                alt="Ảnh Giáng sinh cùng Hổ Max – Special Kid 2160×2160px HD"
                 referrerPolicy="no-referrer"
                 className="block aspect-square w-full object-contain"
               />
@@ -172,7 +172,7 @@ export function ResultSection({resultUrl, resultBlob, env, campaignEnded}: Resul
                   ) : (
                     <Download className="h-4 w-4 shrink-0 text-[#B70E11]" aria-hidden="true" />
                   )}
-                  <span>{env.os !== 'Desktop' ? 'Tải lại / Chia sẻ ảnh PNG' : 'Tải lại ảnh PNG (1080×1080)'}</span>
+                  <span>{env.os !== 'Desktop' ? 'Tải lại / Chia sẻ ảnh PNG HD' : 'Tải lại ảnh PNG HD (2160×2160)'}</span>
                 </button>
               </div>
 

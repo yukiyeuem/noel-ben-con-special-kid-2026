@@ -1,4 +1,5 @@
 export const CANVAS_SIZE = 1080;
+export const EXPORT_SIZE = 2160;
 
 export const PHOTO_RECT = {
   x: 193,
